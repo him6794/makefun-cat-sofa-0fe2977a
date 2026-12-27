@@ -34,6 +34,8 @@ def _image_problem(path: str, max_bytes: int) -> str | None:
         return "first eight bytes are not the PNG signature"
     if os.path.getsize(path) > max_bytes:
         return f"file is {os.path.getsize(path)} bytes, over {max_bytes}"
+    if os.path.getsize(path) < 1024:
+        return f"file is only {os.path.getsize(path)} bytes, too small to be a drawing"
     return None
 
 
