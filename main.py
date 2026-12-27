@@ -26,11 +26,41 @@ def resolve_output_file() -> str:
     return os.path.join(directory, "entry.png")
 
 
+def _image_problem(path: str, max_bytes: int) -> str | None:
+    """Return a short complaint if path is not a small PNG, else None."""
+    with open(path, "rb") as handle:
+        signature = handle.read(8)
+    if signature != b"\x89PNG\r\n\x1a\n":
+        return "first eight bytes are not the PNG signature"
+    if os.path.getsize(path) > max_bytes:
+        return f"file is {os.path.getsize(path)} bytes, over {max_bytes}"
+    return None
+
+
+# Debugging aid only: the copy itself is a plain byte-for-byte copy.
+def _image_report(path: str, max_bytes: int) -> dict[str, object]:
+    """Describe, for a human, where path stands against the gate."""
+    return {
+        "bytes": os.path.getsize(path),
+        "ceiling": max_bytes,
+        "within_ceiling": os.path.getsize(path) <= max_bytes,
+        "complaint": _image_problem(path, max_bytes),
+    }
+
+
+def _check_image(path: str) -> None:
+    """Raise before copying when the checked-in image breaks the gate."""
+    complaint = _image_report(path, 1024 * 1024)["complaint"]
+    if complaint is not None:
+        raise ValueError(f"checked-in image must be a PNG of at most 1 MiB: {complaint}")
+
+
 def emit_entry() -> None:
     """Copy the checked-in cartoon to the grader's output location."""
     source = locate_checked_in_image()
     if not os.path.isfile(source):
         raise FileNotFoundError(f"checked-in image missing: {source}")
+    _check_image(source)
     shutil.copyfile(source, resolve_output_file())
 
 
