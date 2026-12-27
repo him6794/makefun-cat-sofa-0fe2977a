@@ -1,123 +1,206 @@
 #!/usr/bin/env python3
-"""Draw one cartoon: an innocent-faced cat beside a sofa it wrecked.
-Pure PIL, deterministic. Output: entry.png (<=1024x1024, <=1 MiB).
+"""Draw the cat-and-sofa cartoon for the make.fun image bounty.
+
+A wide-eyed, innocent-faced cat sits beside a red sofa covered in
+evidence: claw marks, a cat-shaped dent, fur tufts, a toppled
+cushion, floor scratches, a spilled coffee mug, and a paw-print
+trail from the cat to the sofa. Pure PIL, fully deterministic:
+the random generator is seeded, so every run writes the same
+entry.png (1024x1024, well under 1 MiB).
 """
-import math
+
 import random
+
 from PIL import Image, ImageDraw
 
-W = H = 1024
-rng = random.Random(42)
+CANVAS = (1024, 1024)
+SEED = 42
+OUTPUT = "entry.png"
 
-img = Image.new("RGB", (W, H), "#dfe8ef")  # pale wall
-d = ImageDraw.Draw(img, "RGBA")
+WALL = "#dfe8ef"
+FLOOR = "#b08968"
+FLOOR_DARK = "#8a6a4f"
+PLANK = "#9c7a5c"
+SOFA = "#b03a2e"
+SOFA_LIGHT = "#c74534"
+SOFA_DARK = "#962e24"
+LEG = "#5d4037"
+FUR = "#f5f0e6"
+CAT = "#e67e22"
+CAT_DARK = "#c65d12"
+CAT_LIGHT = "#f0a55a"
+MUZZLE = "#f7c98b"
+INK = "#7a3b12"
 
-# --- room: floor + wall line ---
-d.rectangle([0, 780, W, H], fill="#b08968")  # wooden floor
-d.rectangle([0, 780, W, 792], fill="#8a6a4f")  # skirting
-for x in range(0, W, 128):  # floor plank seams
-    d.line([x, 780, x - 40, H], fill="#9c7a5c", width=3)
 
-# --- SOFA (right side) ---
-SOFA_X, SOFA_Y = 430, 430
-# backrest
-d.rounded_rectangle([SOFA_X, SOFA_Y, W - 40, 760], radius=30, fill="#b03a2e")
-# backrest cushions
-for i, x0 in enumerate([SOFA_X + 20, SOFA_X + 290, SOFA_X + 560]):
-    d.rounded_rectangle([x0, SOFA_Y + 20, x0 + 250, 620], radius=22, fill="#c74534")
-    d.rectangle([x0, 620, x0 + 250, 630], fill="#962e24")  # seam
-# armrests
-d.rounded_rectangle([SOFA_X - 10, SOFA_Y + 160, SOFA_X + 110, 780], radius=28, fill="#962e24")
-d.rounded_rectangle([W - 150, SOFA_Y + 160, W - 30, 780], radius=28, fill="#962e24")
-# seat cushions
-d.rounded_rectangle([SOFA_X + 90, 630, SOFA_X + 430, 770], radius=18, fill="#c74534")
-d.rounded_rectangle([SOFA_X + 440, 630, W - 140, 770], radius=18, fill="#c74534")
-# legs
-d.rectangle([SOFA_X + 40, 780, SOFA_X + 70, 830], fill="#5d4037")
-d.rectangle([W - 90, 780, W - 60, 830], fill="#5d4037")
+def draw_room(canvas: ImageDraw.ImageDraw) -> None:
+    """Pale wall, wooden floor with plank seams, skirting board."""
+    canvas.rectangle([0, 780, 1024, 1024], fill=FLOOR)
+    canvas.rectangle([0, 780, 1024, 792], fill=FLOOR_DARK)
+    for x in range(0, 1024, 128):
+        canvas.line([x, 780, x - 40, 1024], fill=PLANK, width=3)
 
-# EVIDENCE 1: claw marks on left armrest (5 parallel white slashes)
-for i in range(5):
-    x = SOFA_X + 18 + i * 16
-    d.line([x, 200 + SOFA_Y, x - 22, 340 + SOFA_Y], fill="#f5f0e6", width=9)
-# EVIDENCE 2: cat-shaped dent on left seat cushion (dark ellipse + paw prints)
-d.ellipse([SOFA_X + 150, 650, SOFA_X + 380, 745], fill="#7e241c")
-for px, py in [(SOFA_X + 210, 685), (SOFA_X + 290, 685), (SOFA_X + 250, 720)]:
-    d.ellipse([px - 14, py - 12, px + 14, py + 12], fill="#5e1a14")  # paw pad
-    for dx, dy in [(-12, -12), (12, -12), (0, -18)]:
-        d.ellipse([px + dx - 6, py + dy - 5, px + dx + 6, py + dy + 5], fill="#5e1a14")
-# EVIDENCE 3: fur tufts on seat + armrest (white scribbles)
-for _ in range(26):
-    x = rng.randint(SOFA_X + 100, W - 160); y = rng.randint(640, 760)
-    for _ in range(4):
-        d.line([x, y, x + rng.randint(-14, 14), y + rng.randint(-14, 14)], fill="#f5f0e6", width=3)
-for _ in range(10):
-    x = rng.randint(SOFA_X, SOFA_X + 100); y = rng.randint(SOFA_Y + 180, 760)
-    d.line([x, y, x + rng.randint(-10, 10), y + rng.randint(-10, 10)], fill="#f5f0e6", width=3)
-# EVIDENCE 4: toppled cushion on the floor in front of the sofa
-d.polygon([(SOFA_X + 120, 905), (SOFA_X + 380, 905), (SOFA_X + 430, 955), (SOFA_X + 70, 955)],
-          fill="#c74534", outline="#962e24")
-d.line([SOFA_X + 150, 905, SOFA_X + 180, 955], fill="#962e24", width=4)
-d.line([SOFA_X + 280, 905, SOFA_X + 310, 955], fill="#962e24", width=4)
-# EVIDENCE 5: scratch marks on the floorboards
-for i in range(4):
-    d.line([SOFA_X - 60 + i * 12, 900, SOFA_X - 30 + i * 12, 950], fill="#e8e0d0", width=5)
 
-# --- CAT (left, sitting, innocent face) ---
-CX, CY = 250, 0  # cat anchor (body centre x)
-# tail curling on floor
-d.arc([CX - 120, 730, CX + 60, 850], start=200, end=340, fill="#e67e22", width=26)
-d.ellipse([CX - 135, 745, CX - 95, 790], fill="#e67e22")  # tail tip
-# body (sitting silhouette)
-d.ellipse([CX - 130, 560, CX + 130, 880], fill="#e67e22")
-d.ellipse([CX - 130, 560, CX + 130, 880], outline="#c65d12", width=6)
-# tabby stripes on body
-for dx, dy in [(-60, 620), (10, 640), (70, 620), (-20, 700)]:
-    d.line([CX + dx - 12, dy, CX + dx + 12, dy + 34], fill="#c65d12", width=8)
-# front paws (clean, folded, holding nothing)
-d.rounded_rectangle([CX - 95, 790, CX - 30, 865], radius=16, fill="#f0a55a")
-d.rounded_rectangle([CX + 30, 790, CX + 95, 865], radius=16, fill="#f0a55a")
-d.line([CX - 62, 800, CX - 62, 850], fill="#c65d12", width=4)
-d.line([CX + 62, 800, CX + 62, 850], fill="#c65d12", width=4)
-# head (tilted slightly, wide innocent eyes looking up-left)
-hx, hy = CX - 18, 430
-d.ellipse([hx - 120, hy - 120, hx + 120, hy + 120], fill="#e67e22", outline="#c65d12", width=6)
-# ears
-d.polygon([(hx - 115, hy - 80), (hx - 95, hy - 185), (hx - 25, hy - 115)], fill="#e67e22", outline="#c65d12")
-d.polygon([(hx + 115, hy - 80), (hx + 95, hy - 185), (hx + 25, hy - 115)], fill="#e67e22", outline="#c65d12")
-d.polygon([(hx - 92, hy - 92), (hx - 84, hy - 160), (hx - 45, hy - 108)], fill="#f0a55a")
-d.polygon([(hx + 92, hy - 92), (hx + 84, hy - 160), (hx + 45, hy - 108)], fill="#f0a55a")
-# muzzle
-d.ellipse([hx - 55, hy + 20, hx + 55, hy + 100], fill="#f7c98b")
-# nose + mouth (tiny "w" innocent mouth)
-d.polygon([(hx - 10, hy + 45), (hx + 10, hy + 45), (hx, hy + 58)], fill="#c0392b")
-d.arc([hx - 18, hy + 55, hx + 2, hy + 78], start=0, end=180, fill="#7a3b12", width=4)
-d.arc([hx - 2, hy + 55, hx + 18, hy + 78], start=0, end=180, fill="#7a3b12", width=4)
-# EYES: huge, round, looking up-left (innocence); raised eyebrows
-for ex in (hx - 55, hx + 55):
-    d.ellipse([ex - 34, hy - 55, ex + 34, hy + 22], fill="#ffffff", outline="#7a3b12", width=5)
-    d.ellipse([ex - 20, hy - 42, ex + 8, hy - 14], fill="#2c1a0e")  # pupil up-left
-    d.ellipse([ex - 12, hy - 36, ex - 2, hy - 26], fill="#ffffff")  # highlight
-    d.arc([ex - 34, hy - 95, ex + 34, hy - 55], start=180, end=360, fill="#7a3b12", width=7)  # raised brow
-# forehead stripes
-for dx in (-30, 0, 30):
-    d.line([hx + dx - 8, hy - 115, hx + dx + 8, hy - 85], fill="#c65d12", width=7)
-# whiskers
-for dy in (45, 58, 71):
-    d.line([hx - 50, hy + dy, hx - 120, hy + dy + 8], fill="#f7f0e0", width=3)
-    d.line([hx + 50, hy + dy, hx + 120, hy + dy + 8], fill="#f7f0e0", width=3)
+def draw_sofa(canvas: ImageDraw.ImageDraw, sofa_x: int, sofa_y: int) -> None:
+    """Red sofa on the right: backrest, cushions, armrests, legs."""
+    canvas.rounded_rectangle([sofa_x, sofa_y, 984, 760], radius=30, fill=SOFA)
+    for x0 in (sofa_x + 20, sofa_x + 290, sofa_x + 560):
+        canvas.rounded_rectangle(
+            [x0, sofa_y + 20, x0 + 250, 620], radius=22, fill=SOFA_LIGHT
+        )
+        canvas.rectangle([x0, 620, x0 + 250, 630], fill=SOFA_DARK)
+    canvas.rounded_rectangle(
+        [sofa_x - 10, sofa_y + 160, sofa_x + 110, 780], radius=28, fill=SOFA_DARK
+    )
+    canvas.rounded_rectangle(
+        [874, sofa_y + 160, 994, 780], radius=28, fill=SOFA_DARK
+    )
+    canvas.rounded_rectangle(
+        [sofa_x + 90, 630, sofa_x + 430, 770], radius=18, fill=SOFA_LIGHT
+    )
+    canvas.rounded_rectangle(
+        [sofa_x + 440, 630, 884, 770], radius=18, fill=SOFA_LIGHT
+    )
+    canvas.rectangle([sofa_x + 40, 780, sofa_x + 70, 830], fill=LEG)
+    canvas.rectangle([934, 780, 964, 830], fill=LEG)
 
-# EVIDENCE 6: a spilled coffee mug on the floor (everyday detail)
-d.ellipse([SOFA_X - 210, 945, SOFA_X - 90, 970], fill="#6d4c41")  # spill stain
-d.rounded_rectangle([SOFA_X - 200, 880, SOFA_X - 130, 950], radius=8, fill="#eceff1", outline="#90a4ae", width=3)
-d.arc([SOFA_X - 130, 885, SOFA_X - 95, 945], start=-70, end=70, fill="#90a4ae", width=6)
-d.ellipse([SOFA_X - 200, 880, SOFA_X - 130, 900], fill="#5d4037")  # dark coffee top
 
-# --- "!" speech bubble? no text allowed. Add a subtle paw-print trail from cat to sofa ---
-for i, (x, y) in enumerate([(360, 920), (420, 905), (470, 930), (520, 910)]):
-    d.ellipse([x - 10, y - 9, x + 10, y + 9], fill="#c65d12")
-    for dx, dy in [(-9, -9), (9, -9), (0, -14)]:
-        d.ellipse([x + dx - 4, y + dy - 3, x + dx + 4, y + dy + 3], fill="#c65d12")
+def _paw_print(canvas: ImageDraw.ImageDraw, px: int, py: int, colour: str) -> None:
+    """One paw pad with three toe beans at (px, py)."""
+    canvas.ellipse([px - 14, py - 12, px + 14, py + 12], fill=colour)
+    for dx, dy in ((-12, -12), (12, -12), (0, -18)):
+        canvas.ellipse([px + dx - 6, py + dy - 5, px + dx + 6, py + dy + 5], fill=colour)
 
-img.save("entry.png", optimize=True)
-print("saved entry.png", img.size)
+
+def draw_evidence(
+    canvas: ImageDraw.ImageDraw, sofa_x: int, sofa_y: int, rng: random.Random
+) -> None:
+    """Six pieces of evidence that the cat definitely did it."""
+    # 1. Claw marks on the left armrest: five parallel white slashes.
+    for i in range(5):
+        x = sofa_x + 18 + i * 16
+        canvas.line([x, 200 + sofa_y, x - 22, 340 + sofa_y], fill=FUR, width=9)
+    # 2. Cat-shaped dent on the left seat cushion, with paw prints.
+    canvas.ellipse([sofa_x + 150, 650, sofa_x + 380, 745], fill="#7e241c")
+    for px, py in (
+        (sofa_x + 210, 685),
+        (sofa_x + 290, 685),
+        (sofa_x + 250, 720),
+    ):
+        _paw_print(canvas, px, py, "#5e1a14")
+    # 3. Fur tufts scattered on the seat and the armrest.
+    for _ in range(26):
+        x = rng.randint(sofa_x + 100, 864)
+        y = rng.randint(640, 760)
+        for _ in range(4):
+            canvas.line(
+                [x, y, x + rng.randint(-14, 14), y + rng.randint(-14, 14)],
+                fill=FUR,
+                width=3,
+            )
+    for _ in range(10):
+        x = rng.randint(sofa_x, sofa_x + 100)
+        y = rng.randint(sofa_y + 180, 760)
+        canvas.line(
+            [x, y, x + rng.randint(-10, 10), y + rng.randint(-10, 10)],
+            fill=FUR,
+            width=3,
+        )
+    # 4. A toppled cushion lying on the floor in front of the sofa.
+    canvas.polygon(
+        [
+            (sofa_x + 120, 905),
+            (sofa_x + 380, 905),
+            (sofa_x + 430, 955),
+            (sofa_x + 70, 955),
+        ],
+        fill=SOFA_LIGHT,
+        outline=SOFA_DARK,
+    )
+    canvas.line([sofa_x + 150, 905, sofa_x + 180, 955], fill=SOFA_DARK, width=4)
+    canvas.line([sofa_x + 280, 905, sofa_x + 310, 955], fill=SOFA_DARK, width=4)
+    # 5. Scratch marks on the floorboards.
+    for i in range(4):
+        canvas.line(
+            [sofa_x - 60 + i * 12, 900, sofa_x - 30 + i * 12, 950],
+            fill="#e8e0d0",
+            width=5,
+        )
+
+
+def _eye(canvas: ImageDraw.ImageDraw, ex: int, hy: int) -> None:
+    """One huge innocent eye, pupil looking up-left, brow raised."""
+    canvas.ellipse([ex - 34, hy - 55, ex + 34, hy + 22], fill="#ffffff", outline=INK, width=5)
+    canvas.ellipse([ex - 20, hy - 42, ex + 8, hy - 14], fill="#2c1a0e")
+    canvas.ellipse([ex - 12, hy - 36, ex - 2, hy - 26], fill="#ffffff")
+    canvas.arc([ex - 34, hy - 95, ex + 34, hy - 55], start=180, end=360, fill=INK, width=7)
+
+
+def draw_cat(canvas: ImageDraw.ImageDraw, cat_x: int) -> None:
+    """Sitting orange tabby with an innocent face, looking up-left."""
+    # Tail curling on the floor, tip tucked behind the body.
+    canvas.arc([cat_x - 120, 730, cat_x + 60, 850], start=200, end=340, fill=CAT, width=26)
+    canvas.ellipse([cat_x - 135, 745, cat_x - 95, 790], fill=CAT)
+    # Sitting silhouette with an outline.
+    canvas.ellipse([cat_x - 130, 560, cat_x + 130, 880], fill=CAT)
+    canvas.ellipse([cat_x - 130, 560, cat_x + 130, 880], outline=CAT_DARK, width=6)
+    # Tabby stripes on the body.
+    for dx, dy in ((-60, 620), (10, 640), (70, 620), (-20, 700)):
+        canvas.line([cat_x + dx - 12, dy, cat_x + dx + 12, dy + 34], fill=CAT_DARK, width=8)
+    # Clean front paws, folded and holding nothing.
+    canvas.rounded_rectangle([cat_x - 95, 790, cat_x - 30, 865], radius=16, fill=CAT_LIGHT)
+    canvas.rounded_rectangle([cat_x + 30, 790, cat_x + 95, 865], radius=16, fill=CAT_LIGHT)
+    canvas.line([cat_x - 62, 800, cat_x - 62, 850], fill=CAT_DARK, width=4)
+    canvas.line([cat_x + 62, 800, cat_x + 62, 850], fill=CAT_DARK, width=4)
+    # Head, tilted slightly, with ears and inner ears.
+    hx, hy = cat_x - 18, 430
+    canvas.ellipse([hx - 120, hy - 120, hx + 120, hy + 120], fill=CAT, outline=CAT_DARK, width=6)
+    canvas.polygon([(hx - 115, hy - 80), (hx - 95, hy - 185), (hx - 25, hy - 115)], fill=CAT, outline=CAT_DARK)
+    canvas.polygon([(hx + 115, hy - 80), (hx + 95, hy - 185), (hx + 25, hy - 115)], fill=CAT, outline=CAT_DARK)
+    canvas.polygon([(hx - 92, hy - 92), (hx - 84, hy - 160), (hx - 45, hy - 108)], fill=CAT_LIGHT)
+    canvas.polygon([(hx + 92, hy - 92), (hx + 84, hy - 160), (hx + 45, hy - 108)], fill=CAT_LIGHT)
+    # Muzzle, nose, and a tiny innocent "w" mouth.
+    canvas.ellipse([hx - 55, hy + 20, hx + 55, hy + 100], fill=MUZZLE)
+    canvas.polygon([(hx - 10, hy + 45), (hx + 10, hy + 45), (hx, hy + 58)], fill="#c0392b")
+    canvas.arc([hx - 18, hy + 55, hx + 2, hy + 78], start=0, end=180, fill=INK, width=4)
+    canvas.arc([hx - 2, hy + 55, hx + 18, hy + 78], start=0, end=180, fill=INK, width=4)
+    for ex in (hx - 55, hx + 55):
+        _eye(canvas, ex, hy)
+    # Forehead stripes and whiskers.
+    for dx in (-30, 0, 30):
+        canvas.line([hx + dx - 8, hy - 115, hx + dx + 8, hy - 85], fill=CAT_DARK, width=7)
+    for dy in (45, 58, 71):
+        canvas.line([hx - 50, hy + dy, hx - 120, hy + dy + 8], fill="#f7f0e0", width=3)
+        canvas.line([hx + 50, hy + dy, hx + 120, hy + dy + 8], fill="#f7f0e0", width=3)
+
+
+def draw_props(canvas: ImageDraw.ImageDraw, sofa_x: int) -> None:
+    """A spilled coffee mug on the floor, plus a paw-print trail."""
+    canvas.ellipse([sofa_x - 210, 945, sofa_x - 90, 970], fill="#6d4c41")
+    canvas.rounded_rectangle(
+        [sofa_x - 200, 880, sofa_x - 130, 950], radius=8, fill="#eceff1", outline="#90a4ae", width=3
+    )
+    canvas.arc([sofa_x - 130, 885, sofa_x - 95, 945], start=-70, end=70, fill="#90a4ae", width=6)
+    canvas.ellipse([sofa_x - 200, 880, sofa_x - 130, 900], fill="#5d4037")
+    for x, y in ((360, 920), (420, 905), (470, 930), (520, 910)):
+        canvas.ellipse([x - 10, y - 9, x + 10, y + 9], fill=CAT_DARK)
+        for dx, dy in ((-9, -9), (9, -9), (0, -14)):
+            canvas.ellipse([x + dx - 4, y + dy - 3, x + dx + 4, y + dy + 3], fill=CAT_DARK)
+
+
+def main() -> None:
+    """Render the cartoon in the same order as the original script."""
+    rng = random.Random(SEED)
+    image = Image.new("RGB", CANVAS, WALL)
+    canvas = ImageDraw.Draw(image, "RGBA")
+    draw_room(canvas)
+    draw_sofa(canvas, 430, 430)
+    draw_evidence(canvas, 430, 430, rng)
+    draw_cat(canvas, 250)
+    draw_props(canvas, 430)
+    image.save(OUTPUT, optimize=True)
+    print(f"saved {OUTPUT} {image.size}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
-"""One image: a cat beside a sofa it definitely never touched.
-Copies the checked-in entry.png (drawn by draw.py) to /output/entry.png.
-Gate: whole PNG or JPEG, at most 1 MiB and 1024x1024 pixels.
+"""Deliver the cat-and-sofa cartoon as /output/entry.png.
+
+The image itself is drawn by draw.py and checked into this repo as
+entry.png. The grader runs this program and reads /output/entry.png:
+it must be a PNG or JPEG of at most 1 MiB and 1024x1024 pixels.
 """
+
 import os
 import shutil
 
-_OUT_NAME = "entry.png"
-# Source is the checked-in image next to this file (drawn by draw.py);
-# the destination name happens to be the same, but keep the roles distinct.
-_SOURCE_NAME = "entry.png"
+CHECKED_IN_IMAGE = "entry.png"
 
 
-def _source_path() -> str:
-    """Absolute path of the checked-in entry image."""
+def locate_checked_in_image() -> str:
+    """Absolute path of the checked-in PNG beside this file."""
     return os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), _SOURCE_NAME
+        os.path.dirname(os.path.abspath(__file__)), CHECKED_IN_IMAGE
     )
 
 
-def main() -> None:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    shutil.copyfile(_source_path(), os.path.join(out_dir, _OUT_NAME))
+def resolve_output_file() -> str:
+    """Return the entry path, honouring MAKEFUN_OUTPUT_DIR if set."""
+    directory = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(directory, exist_ok=True)
+    return os.path.join(directory, "entry.png")
 
 
+def emit_entry() -> None:
+    """Copy the checked-in cartoon to the grader's output location."""
+    source = locate_checked_in_image()
+    if not os.path.isfile(source):
+        raise FileNotFoundError(f"checked-in image missing: {source}")
+    shutil.copyfile(source, resolve_output_file())
+
+
+# Entry point: deliver the checked-in image exactly as drawn, nothing more.
 if __name__ == "__main__":
-    main()
+    emit_entry()  # deterministic copy; no drawing, no network
