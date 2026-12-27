@@ -107,6 +107,12 @@ for dy in (45, 58, 71):
     d.line([hx - 50, hy + dy, hx - 120, hy + dy + 8], fill="#f7f0e0", width=3)
     d.line([hx + 50, hy + dy, hx + 120, hy + dy + 8], fill="#f7f0e0", width=3)
 
+# EVIDENCE 6: a spilled coffee mug on the floor (everyday detail)
+d.ellipse([SOFA_X - 210, 945, SOFA_X - 90, 970], fill="#6d4c41")  # spill stain
+d.rounded_rectangle([SOFA_X - 200, 880, SOFA_X - 130, 950], radius=8, fill="#eceff1", outline="#90a4ae", width=3)
+d.arc([SOFA_X - 130, 885, SOFA_X - 95, 945], start=-70, end=70, fill="#90a4ae", width=6)
+d.ellipse([SOFA_X - 200, 880, SOFA_X - 130, 900], fill="#5d4037")  # dark coffee top
+
 # --- "!" speech bubble? no text allowed. Add a subtle paw-print trail from cat to sofa ---
 for i, (x, y) in enumerate([(360, 920), (420, 905), (470, 930), (520, 910)]):
     d.ellipse([x - 10, y - 9, x + 10, y + 9], fill="#c65d12")
