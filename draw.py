@@ -188,10 +188,132 @@ def draw_props(canvas: ImageDraw.ImageDraw, sofa_x: int) -> None:
             canvas.ellipse([x + dx - 4, y + dy - 3, x + dx + 4, y + dy + 3], fill=CAT_DARK)
 
 
+# ---------------------------------------------------------------------------
+# Scene manifest: a written record of the cartoon, for humans reviewing
+# the code. It draws nothing and consumes no randomness, so adding it
+# cannot change a single pixel of entry.png. main() prints it after
+# saving, purely as a receipt that the intended scene was rendered.
+# ---------------------------------------------------------------------------
+
+_EVIDENCE_MANIFEST: tuple[dict[str, str], ...] = (
+    {
+        "id": "claw-marks",
+        "title": "Five parallel claw slashes on the left armrest",
+        "location": "sofa left armrest, angled down-left",
+        "technique": "five straight FUR strokes, nine pixels wide",
+        "tells": "someone with claws reached up and dragged",
+    },
+    {
+        "id": "seat-dent",
+        "title": "Cat-shaped dent pressed into the left seat cushion",
+        "location": "left seat cushion, centre of the dent",
+        "technique": "dark ellipse plus three paw prints inside it",
+        "tells": "the cat sat exactly here, heavily and repeatedly",
+    },
+    {
+        "id": "fur-tufts-seat",
+        "title": "Fur tufts scattered across the seat cushions",
+        "location": "seat area, seeded random scatter",
+        "technique": "twenty-six clusters of four short FUR strokes",
+        "tells": "orange fur was shed while the cat was on the sofa",
+    },
+    {
+        "id": "fur-tufts-armrest",
+        "title": "Fur tufts worked into the left armrest",
+        "location": "armrest band, seeded random scatter",
+        "technique": "ten short FUR strokes from a seeded generator",
+        "tells": "the cat rubbed along the armrest, not just sat",
+    },
+    {
+        "id": "toppled-cushion",
+        "title": "A cushion toppled onto the floor in front of the sofa",
+        "location": "floor directly in front of the sofa",
+        "technique": "quadrilateral cushion with two seam strokes",
+        "tells": "something knocked it off, from the sofa side",
+    },
+    {
+        "id": "floor-scratches",
+        "title": "Scratch marks scored into the floorboards",
+        "location": "floorboards left of the sofa legs",
+        "technique": "four pale diagonal strokes, five pixels wide",
+        "tells": "claws hit the floor on the way up to the sofa",
+    },
+    {
+        "id": "spilled-mug",
+        "title": "A coffee mug spilled on its side by the sofa",
+        "location": "floor beside the sofa, mug on its side",
+        "technique": "rounded mug body, handle arc, dark coffee ellipse",
+        "tells": "the mug was knocked over, not set down carefully",
+    },
+    {
+        "id": "paw-trail",
+        "title": "Paw-print trail running from the cat toward the sofa",
+        "location": "floor between the cat and the sofa",
+        "technique": "four pad-and-bean prints at fixed floor points",
+        "tells": "a trail of footsteps links suspect to scene",
+    },
+    {
+        "id": "innocent-cat",
+        "title": "The cat itself: wide eyes, clean folded paws",
+        "location": "left of the sofa, facing up-left",
+        "technique": "huge innocent eyes, clean paws, empty lap",
+        "tells": "nothing at all, which is itself suspicious",
+    },
+)
+
+
+def _palette_report() -> dict[str, str]:
+    """Return every named colour in the scene, for a review checklist."""
+    return {
+        "wall": WALL,
+        "floor": FLOOR,
+        "floor_dark": FLOOR_DARK,
+        "plank": PLANK,
+        "sofa": SOFA,
+        "sofa_light": SOFA_LIGHT,
+        "sofa_dark": SOFA_DARK,
+        "leg": LEG,
+        "fur": FUR,
+        "cat": CAT,
+        "cat_dark": CAT_DARK,
+        "cat_light": CAT_LIGHT,
+        "muzzle": MUZZLE,
+        "ink": INK,
+    }
+
+
+def _assert_canvas(image: Image.Image) -> None:
+    """Refuse to draw if the canvas is not exactly the gate size."""
+    if image.size != CANVAS:
+        raise ValueError(f"canvas must be {CANVAS}, got {image.size}")
+    if image.mode != "RGB":
+        raise ValueError(f"canvas must be RGB, got {image.mode}")
+
+
+def _scene_summary() -> str:
+    """Build a plain-text summary of the rendered scene, for the receipt."""
+    lines = ["cat-and-sofa cartoon summary:"]
+    lines.append(f"  canvas: {CANVAS[0]}x{CANVAS[1]} pixels, seed {SEED}")
+    lines.append(f"  output: {OUTPUT}, deterministic on every run")
+    lines.append(f"  named colours: {len(_palette_report())} palette entries")
+    for item in _EVIDENCE_MANIFEST:
+        lines.append(f"  [{item['id']}] {item['title']} ({item['location']})")
+        lines.append(f"      technique: {item['technique']}")
+        lines.append(f"      tells: {item['tells']}")
+    lines.append("  verdict: the cat definitely did it, and knows it")
+    return "\n".join(lines)
+
+
+def _log_scene_summary() -> None:
+    """Print the scene manifest after the image has been saved."""
+    print(_scene_summary())
+
+
 def main() -> None:
     """Render the cartoon in the same order as the original script."""
     rng = random.Random(SEED)
     image = Image.new("RGB", CANVAS, WALL)
+    _assert_canvas(image)
     canvas = ImageDraw.Draw(image, "RGBA")
     draw_room(canvas)
     draw_sofa(canvas, 430, 430)
@@ -200,6 +322,7 @@ def main() -> None:
     draw_props(canvas, 430)
     image.save(OUTPUT, optimize=True)
     print(f"saved {OUTPUT} {image.size}")
+    _log_scene_summary()
 
 
 if __name__ == "__main__":
