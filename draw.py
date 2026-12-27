@@ -129,15 +129,15 @@ def draw_evidence(
 
 
 def _eye(canvas: ImageDraw.ImageDraw, ex: int, hy: int) -> None:
-    """One huge innocent eye, pupil looking up-left, brow raised."""
+    """One huge innocent eye, pupil glancing up-right toward the sofa, brow raised."""
     canvas.ellipse([ex - 34, hy - 55, ex + 34, hy + 22], fill="#ffffff", outline=INK, width=5)
-    canvas.ellipse([ex - 20, hy - 42, ex + 8, hy - 14], fill="#2c1a0e")
-    canvas.ellipse([ex - 12, hy - 36, ex - 2, hy - 26], fill="#ffffff")
+    canvas.ellipse([ex - 8, hy - 42, ex + 20, hy - 14], fill="#2c1a0e")
+    canvas.ellipse([ex + 2, hy - 36, ex + 12, hy - 26], fill="#ffffff")
     canvas.arc([ex - 34, hy - 95, ex + 34, hy - 55], start=180, end=360, fill=INK, width=7)
 
 
 def draw_cat(canvas: ImageDraw.ImageDraw, cat_x: int) -> None:
-    """Sitting orange tabby with an innocent face, looking up-left."""
+    """Sitting orange tabby with an innocent face, glancing up-right at the sofa."""
     # Tail curling on the floor, tip tucked behind the body.
     canvas.arc([cat_x - 120, 730, cat_x + 60, 850], start=200, end=340, fill=CAT, width=26)
     canvas.ellipse([cat_x - 135, 745, cat_x - 95, 790], fill=CAT)
